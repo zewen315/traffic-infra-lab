@@ -1,0 +1,18 @@
+# region_from,region_to,cost_ms
+# Symmetric region-to-region network cost. Self-pairs are explicit rather
+# than assumed-zero so a missing row is always a bug, not an intentional gap.
+us-east,us-east,0
+us-west,us-west,0
+eu-west,eu-west,0
+ap-south,ap-south,0
+sa-east,sa-east,0
+us-east,us-west,55
+us-east,eu-west,80
+us-east,ap-south,190
+us-east,sa-east,110
+us-west,eu-west,140
+us-west,ap-south,160
+us-west,sa-east,150
+eu-west,ap-south,120
+eu-west,sa-east,190
+ap-south,sa-east,290

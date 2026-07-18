@@ -1,0 +1,7 @@
+# pop_id,region,lat,lon,ip_address,max_rps
+pop-use1,us-east,39.05,-77.47,10.0.1.1,5000
+pop-use2,us-east,33.75,-84.39,10.0.1.2,3000
+pop-usw1,us-west,37.77,-122.42,10.0.2.1,4000
+pop-euw1,eu-west,53.35,-6.26,10.0.3.1,4500
+pop-aps1,ap-south,1.35,103.82,10.0.4.1,3500
+pop-sae1,sa-east,-23.55,-46.63,10.0.5.1,2500
