@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package netsim;
+
+message Empty {}
+
+message Pop {
+  string pop_id = 1;
+  string region = 2;
+  string ip_address = 3;
+  int64 max_rps = 4;
+  string health = 5; // "healthy" | "degraded" | "down"
+}
+message PopList {
+  repeated Pop pops = 1;
+}
+
+message Asn {
+  string asn = 1;
+  string name = 2;
+}
+message AsnList {
+  repeated Asn asns = 1;
+}
+
+message PeeringSession {
+  string asn = 1;
+  string pop_id = 2;
+  int64 max_bps = 3;
+}
+message PeeringList {
+  repeated PeeringSession sessions = 1;
+}
+
+message AsLink {
+  string asn_a = 1;
+  string asn_b = 2;
+}
+message AsLinkList {
+  repeated AsLink links = 1;
+}
+
+message Prefix {
+  string cidr = 1;
+  string asn = 2;
+}
+message PrefixList {
+  repeated Prefix prefixes = 1;
+}
+
+message LatencyEntry {
+  string prefix_cidr = 1;
+  string pop_id = 2;
+  double latency_ms = 3;
+}
+message LatencyList {
+  repeated LatencyEntry entries = 1;
+}
+
+message PrefixRequest {
+  string prefix_cidr = 1;
+}
+
+message TrafficEntry {
+  string prefix_cidr = 1;
+  double current_rps = 2;
+  double peak_rps = 3;
+  int32 peak_hour_utc = 4;
+  bool overridden = 5;
+}
+message TrafficList {
+  repeated TrafficEntry entries = 1;
+}
+
+// action: "set_health" (needs pop_id, status) | "spike_traffic" (needs
+// prefix_cidr, override_rps) | "reset" (clears all health + traffic
+// overrides back to fixture defaults)
+message ScenarioRequest {
+  string action = 1;
+  string pop_id = 2;
+  string status = 3;
+  string prefix_cidr = 4;
+  double override_rps = 5;
+}
+message ScenarioResponse {
+  string status = 1;
+}
+
+service NetsimService {
+  rpc GetPops(Empty) returns (PopList);
+  rpc GetAsns(Empty) returns (AsnList);
+  rpc GetPeering(Empty) returns (PeeringList);
+  rpc GetAsLinks(Empty) returns (AsLinkList);
+  rpc GetPrefixes(Empty) returns (PrefixList);
+  rpc GetLatencyMatrix(Empty) returns (LatencyList);
+  rpc GetLatencyForPrefix(PrefixRequest) returns (LatencyList);
+  rpc GetCurrentTraffic(Empty) returns (TrafficList);
+  rpc ApplyScenario(ScenarioRequest) returns (ScenarioResponse);
+}

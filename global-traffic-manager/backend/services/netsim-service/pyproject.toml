@@ -1,10 +1,13 @@
 [project]
 name = "netsim-service"
 version = "0.1.0"
-description = "Synthetic network signal source (latency, routing, capacity, health) for the GTM lab"
+description = "Synthetic network signal source (latency, routing, capacity, health, traffic) for the GTM lab"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.139.0",
+    "grpcio>=1.68.0",
+    "grpcio-tools>=1.68.0",
+    "prometheus-client>=0.21.0",
     "pydantic-settings>=2.14.2",
     "uvicorn[standard]>=0.51.0",
 ]

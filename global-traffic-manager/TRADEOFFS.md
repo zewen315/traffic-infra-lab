@@ -46,6 +46,20 @@ Allocator's decision has two different consumers with different needs: dns-serve
 
 v1 is a hard cutover: each prefix maps to exactly one PoP at a time, one DNS answer. Weighted/gradual shifting (10% -> 50% -> 100%) would need multi-candidate DNS answers and stable-hash client selection - real added surface across allocator, publisher, and dns-server, for a scenario that overlaps heavily with what map versioning and regional failover already demonstrate. Noted explicitly rather than silently dropped, since it was originally listed as a GTM topic.
 
+### Unary RPC everywhere, not streaming
+
+Streaming's real justification is payload size - a single response too large or slow to buffer whole - not "the data changes over time." Nothing in GTM is big enough to need chunking (health status, capacity numbers, candidate lists are all small, structured, and current-snapshot-sized), so every service-to-service call is unary, including health-monitor -> capacity-provider, which might otherwise look like a natural fit for a long-lived push stream. gRPC's streaming primitives aren't used anywhere in v1.
+
+### gRPC internally, REST at the edges
+
+Internal service-to-service calls (candidates-builder <-> allocator, capacity-provider <-> allocator, etc.) use unary gRPC deliberately, as practice with protobuf schemas and codegen rather than because GTM needs gRPC's performance characteristics. Anything a browser talks to directly (map-service's dashboard API, netsim-service's control-panel API) stays REST/JSON through the nginx gateway, since raw gRPC isn't browser-friendly without a grpc-web proxy layer - a real chunk of infra most systems only add when they actually need it. This mirrors the common real-world split: gRPC mesh internally, REST/JSON at the public edge.
+
+### Prometheus (pull) for trends, not a push-based metrics store
+
+Trend/time-series data (PoP load over the last hour, capacity utilization, health flap history) doesn't belong in map-service's DB (it's not decision state) and shouldn't be re-fetched fresh on every dashboard render (that loses history). Every service exposes a `/metrics` endpoint; Prometheus scrapes them on an interval and stores the time series; Grafana queries Prometheus for the actual dashboards/panels. This is deliberately the pull model (Prometheus scrapes) rather than a push model (services send counters to a collector, the ODS pattern) - a real architectural choice, not just a naming difference: pull means the collector owns discovery and services just need to expose current state, which is why it pairs naturally with service discovery.
+
+Real Prometheus + Grafana are used as-is rather than hand-built, on the same reasoning as using real Postgres/Redis/MinIO in the twitter lab: infra-labs' "rebuild the core ideas" philosophy applies to what a given lab is actually *about* (traffic management/DNS here), not to supporting infrastructure. An ad-hoc DB-exploration layer over map-service's Postgres (Scuba-equivalent - likely Metabase or Superset) is deferred until map-service actually has data worth exploring.
+
 ### Two dashboards, not one
 
 The frontend has two distinct products: a netsim control dashboard (view simulated network state, inject conditions - fail a PoP, saturate a link, shift traffic) and the GTM operational dashboard (current map, per-pop usage, drains, debug/candidate trace). They're kept visually and structurally separate - "reality changed" (netsim) and "operator override" (drains, in GTM's own dashboard) are different levers and shouldn't be presented as the same kind of action.

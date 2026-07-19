@@ -38,6 +38,10 @@ netsim-service (source of truth: all fixtures loaded as live, mutable state; API
 | `dns-server` | Custom authoritative DNS server (dnslib), answers real queries honoring EDNS Client Subnet. |
 | `map-service` | Queryable HTTP API for the current prefix -> PoP map (what the dashboard and debug tools read). |
 
+Internal service-to-service calls (everything above except what a browser talks to directly) use unary gRPC. map-service's dashboard API and netsim-service's control-panel API stay REST/JSON through the nginx gateway, since browsers can't easily speak raw gRPC. Nothing in the pipeline uses streaming RPC - every payload here is small/current-snapshot-sized, and streaming's real justification is payload size, not "the data changes over time."
+
+Every service also exposes a `/metrics` endpoint; Prometheus scrapes them and Grafana provides the trend dashboards (PoP load over time, capacity utilization, health flap history) - a pull-based metrics pipeline, separate from map-service's own DB-backed current-state API and from dashboards that just pull live data with no persistence. See TRADEOFFS.md for why those three patterns are split the way they are.
+
 Frontend is two separate dashboards: a netsim control panel (view + mutate simulated network conditions) and the GTM operational dashboard (map, per-PoP usage, drains, debug/candidate trace).
 
 See [TRADEOFFS.md](./TRADEOFFS.md) for the reasoning behind each of these decisions.

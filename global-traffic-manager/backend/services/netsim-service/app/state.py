@@ -1,81 +1,86 @@
-import asyncio
-import random
+from typing import Literal
 
-from app.config import settings
-from app.fixtures import PopFixture, load_pops
-from app.schemas import HealthStatus
+from app.fixtures import (
+    load_as_links,
+    load_asns,
+    load_latency,
+    load_peering,
+    load_pops,
+    load_prefixes,
+    load_traffic,
+)
+from app.traffic import current_rps
 
-BASELINE_LOAD_FRACTION = 0.4
-DRIFT_FLOOR_FRACTION = 0.1
-DRIFT_CEILING_FRACTION = 0.85
-
-
-class PopState:
-    def __init__(self, fixture: PopFixture):
-        self.fixture = fixture
-        self.current_rps = round(fixture.max_rps * BASELINE_LOAD_FRACTION)
-        self.health: HealthStatus = "healthy"
-
-    def reset(self) -> None:
-        self.current_rps = round(self.fixture.max_rps * BASELINE_LOAD_FRACTION)
-        self.health = "healthy"
+HealthStatus = Literal["healthy", "degraded", "down"]
 
 
 class NetworkState:
-    """Live, mutable PoP state. Fixtures (app.fixtures) are the immutable
-    ground truth loaded from disk; this holds what "changes at runtime" -
-    the two levers netsim exposes for demos: capacity drift (automatic,
-    small) and health/load (manual, via POST /scenario)."""
+    """Live, mutable netsim state. Fixtures are the immutable ground truth
+    loaded from disk; this holds what actually changes at runtime - health
+    (mutable, scenario-driven) and per-prefix traffic overrides (mutable,
+    scenario-driven, otherwise the diurnal curve is just evaluated live from
+    the fixture's peak_rps/peak_hour_utc - see app.traffic). There is
+    deliberately no capacity-drift background task: current load is derived
+    downstream by load-provider + allocator, not simulated here."""
 
     def __init__(self) -> None:
-        self.pops: dict[str, PopState] = {fixture.pop_id: PopState(fixture) for fixture in load_pops()}
-        self._drift_task: asyncio.Task | None = None
+        self.pops = load_pops()
+        self.asns = load_asns()
+        self.peering = load_peering()
+        self.as_links = load_as_links()
+        self.prefixes = load_prefixes()
+        self.latency = load_latency()
+        self.traffic = load_traffic()
 
-    def get(self, pop_id: str) -> PopState | None:
-        return self.pops.get(pop_id)
+        self._pop_ids = {pop.pop_id for pop in self.pops}
+        self._prefix_cidrs = {prefix.cidr for prefix in self.prefixes}
+        self._traffic_by_prefix = {entry.prefix_cidr: entry for entry in self.traffic}
 
-    def all(self) -> list[PopState]:
-        return list(self.pops.values())
+        self.health: dict[str, HealthStatus] = {pop.pop_id: "healthy" for pop in self.pops}
+        self.traffic_overrides: dict[str, float] = {}
+
+    def pop_exists(self, pop_id: str) -> bool:
+        return pop_id in self._pop_ids
+
+    def prefix_exists(self, prefix_cidr: str) -> bool:
+        return prefix_cidr in self._prefix_cidrs
+
+    def current_traffic(self) -> list[tuple[str, float, float, int, bool]]:
+        """Returns (prefix_cidr, current_rps, peak_rps, peak_hour_utc, overridden) per prefix."""
+        results = []
+        for entry in self.traffic:
+            if entry.prefix_cidr in self.traffic_overrides:
+                results.append(
+                    (entry.prefix_cidr, self.traffic_overrides[entry.prefix_cidr], entry.peak_rps, entry.peak_hour_utc, True)
+                )
+            else:
+                rps = current_rps(entry.peak_rps, entry.peak_hour_utc)
+                results.append((entry.prefix_cidr, rps, entry.peak_rps, entry.peak_hour_utc, False))
+        return results
 
     def apply_scenario(
         self,
         action: str,
-        pop_id: str | None,
-        status: HealthStatus | None,
-        current_rps: int | None,
+        pop_id: str,
+        status: str,
+        prefix_cidr: str,
+        override_rps: float,
     ) -> None:
         if action == "reset":
-            for pop in self.pops.values():
-                pop.reset()
-            return
-
-        assert pop_id is not None
-        pop = self.pops[pop_id]
-        if action == "set_health":
-            assert status is not None
-            pop.health = status
-        elif action == "spike_load":
-            assert current_rps is not None
-            pop.current_rps = current_rps
-
-    def _drift_once(self) -> None:
-        for pop in self.pops.values():
-            span = pop.fixture.max_rps * settings.drift_fraction
-            floor = pop.fixture.max_rps * DRIFT_FLOOR_FRACTION
-            ceiling = pop.fixture.max_rps * DRIFT_CEILING_FRACTION
-            pop.current_rps = round(min(ceiling, max(floor, pop.current_rps + random.uniform(-span, span))))
-
-    async def run_drift_loop(self) -> None:
-        while True:
-            await asyncio.sleep(settings.drift_interval_seconds)
-            self._drift_once()
-
-    def start(self) -> None:
-        self._drift_task = asyncio.create_task(self.run_drift_loop())
-
-    async def stop(self) -> None:
-        if self._drift_task is not None:
-            self._drift_task.cancel()
+            self.health = {pop.pop_id: "healthy" for pop in self.pops}
+            self.traffic_overrides = {}
+        elif action == "set_health":
+            if not self.pop_exists(pop_id):
+                raise ValueError(f"Unknown pop_id: {pop_id}")
+            if status not in ("healthy", "degraded", "down"):
+                raise ValueError(f"Invalid status: {status}")
+            self.health[pop_id] = status  # type: ignore[assignment]
+        elif action == "spike_traffic":
+            if not self.prefix_exists(prefix_cidr):
+                raise ValueError(f"Unknown prefix_cidr: {prefix_cidr}")
+            self.traffic_overrides[prefix_cidr] = override_rps
+        else:
+            raise ValueError(f"Unknown action: {action}")
 
 
 state = NetworkState()

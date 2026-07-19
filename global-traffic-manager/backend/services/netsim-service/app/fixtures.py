@@ -8,16 +8,47 @@ from app.config import settings
 class PopFixture:
     pop_id: str
     region: str
-    lat: float
-    lon: float
     ip_address: str
     max_rps: int
 
 
 @dataclass(frozen=True)
+class AsnFixture:
+    asn: str
+    name: str
+
+
+@dataclass(frozen=True)
+class PeeringFixture:
+    asn: str
+    pop_id: str
+    max_bps: int
+
+
+@dataclass(frozen=True)
+class AsLinkFixture:
+    asn_a: str
+    asn_b: str
+
+
+@dataclass(frozen=True)
 class PrefixFixture:
     cidr: str
-    region_hint: str
+    asn: str
+
+
+@dataclass(frozen=True)
+class LatencyFixture:
+    prefix_cidr: str
+    pop_id: str
+    latency_ms: float
+
+
+@dataclass(frozen=True)
+class TrafficFixture:
+    prefix_cidr: str
+    peak_rps: float
+    peak_hour_utc: int
 
 
 def _rows(filename: str) -> list[list[str]]:
@@ -33,33 +64,39 @@ def _rows(filename: str) -> list[list[str]]:
 
 def load_pops() -> list[PopFixture]:
     return [
-        PopFixture(
-            pop_id=pop_id,
-            region=region,
-            lat=float(lat),
-            lon=float(lon),
-            ip_address=ip_address,
-            max_rps=int(max_rps),
-        )
-        for pop_id, region, lat, lon, ip_address, max_rps in _rows("pops.txt")
+        PopFixture(pop_id=pop_id, region=region, ip_address=ip_address, max_rps=int(max_rps))
+        for pop_id, region, ip_address, max_rps in _rows("pops.txt")
     ]
 
 
+def load_asns() -> list[AsnFixture]:
+    return [AsnFixture(asn=asn, name=name) for asn, name in _rows("asns.txt")]
+
+
+def load_peering() -> list[PeeringFixture]:
+    return [
+        PeeringFixture(asn=asn, pop_id=pop_id, max_bps=int(max_bps))
+        for asn, pop_id, max_bps in _rows("peering.txt")
+    ]
+
+
+def load_as_links() -> list[AsLinkFixture]:
+    return [AsLinkFixture(asn_a=asn_a, asn_b=asn_b) for asn_a, asn_b in _rows("as_links.txt")]
+
+
 def load_prefixes() -> list[PrefixFixture]:
-    return [PrefixFixture(cidr=cidr, region_hint=region_hint) for cidr, region_hint in _rows("prefixes.txt")]
+    return [PrefixFixture(cidr=cidr, asn=asn) for cidr, asn in _rows("prefixes.txt")]
 
 
-def load_routing_costs() -> dict[tuple[str, str], float]:
-    costs: dict[tuple[str, str], float] = {}
-    for region_from, region_to, cost_ms in _rows("routing.txt"):
-        cost = float(cost_ms)
-        costs[(region_from, region_to)] = cost
-        costs[(region_to, region_from)] = cost
-    return costs
+def load_latency() -> list[LatencyFixture]:
+    return [
+        LatencyFixture(prefix_cidr=prefix_cidr, pop_id=pop_id, latency_ms=float(latency_ms))
+        for prefix_cidr, pop_id, latency_ms in _rows("latency.txt")
+    ]
 
 
-def load_latency_overrides() -> dict[tuple[str, str], float]:
-    return {
-        (prefix_cidr, pop_id): float(latency_ms)
-        for prefix_cidr, pop_id, latency_ms in _rows("latency_overrides.txt")
-    }
+def load_traffic() -> list[TrafficFixture]:
+    return [
+        TrafficFixture(prefix_cidr=prefix_cidr, peak_rps=float(peak_rps), peak_hour_utc=int(peak_hour_utc))
+        for prefix_cidr, peak_rps, peak_hour_utc in _rows("traffic.txt")
+    ]
