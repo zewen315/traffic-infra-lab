@@ -1,0 +1,21 @@
+# asn,name
+#
+# Peer tier - ASNs with a direct BGP session to our network (see peering.txt).
+AS100,GlobalBackbone
+AS101,AtlanticNet
+AS102,EuroXchange
+AS103,PacificLink
+#
+# Transit tier - no direct peering with us; reach us via an upstream (see
+# transit.txt). aspath 2.
+AS104,NorthwestRegional
+AS105,AsiaRegional
+#
+# aspath 3 - reaches us via AS105's upstream chain (AS106 -> AS105 -> AS103).
+AS106,EdgeMobileAPAC
+#
+# Catch-all Tier-1-style backbone - peers with us at all 4 PoPs (see
+# peering.txt) and is a second upstream for every other ASN (see
+# transit.txt), so no single peering session or regional peer failing can
+# fully strand anyone.
+AS9,GlobalTransitBackbone

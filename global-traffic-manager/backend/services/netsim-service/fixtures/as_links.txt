@@ -1,0 +1,38 @@
+# asn_a,asn_b
+# Observed AS-to-AS adjacency: asn_a and asn_b are one AS-hop apart in the
+# AS-path sense. Undirected - path-finding walks these in either direction.
+#
+# This deliberately does NOT distinguish settlement-free peering from paid
+# transit. As the network operator, we only really know two things: which
+# ASNs peer with us directly (peering.txt - that's our own BGP config), and
+# which ASNs are adjacent to which others, inferred from the AS-path
+# attribute on routes we receive. The commercial relationship behind any
+# given hop isn't something we can see, so this model doesn't pretend to
+# know it either - it's all just "adjacency" for aspath-length purposes.
+#
+# AS101 peers with us directly at lga (aspath 1), and is also adjacent to
+# AS100, giving it an indirect aspath-2 route to sea too.
+AS101,AS100
+#
+# AS104 -> AS100 -> {sea,lga}: aspath 2 at both, since AS100 is multi-homed.
+AS104,AS100
+#
+# AS105 -> AS103 -> sin: aspath 2.
+AS105,AS103
+#
+# AS106 -> AS105 -> AS103 -> sin: aspath 3.
+AS106,AS105
+#
+# Everyone's adjacent to AS9 (see asns.txt), the catch-all backbone,
+# including the ASNs that already peer with us directly. A direct peering
+# session is still shorter (lower aspath) and preferred under normal
+# conditions - this edge only matters once that ASN's own session(s) fail
+# or saturate, at which point AS9 is the fallback of last resort rather
+# than a total outage.
+AS100,AS9
+AS101,AS9
+AS102,AS9
+AS103,AS9
+AS104,AS9
+AS105,AS9
+AS106,AS9

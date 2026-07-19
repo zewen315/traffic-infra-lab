@@ -1,0 +1,81 @@
+# pop_id,route_prefix,via_asn,aspath
+# Each PoP's own learned routing table - NOT the same as the fine-grained
+# user prefixes in prefixes.txt. route_prefix is the minimal aggregate that
+# covers a given ASN's actual address space (computed by collapsing its
+# prefixes.txt entries), matching how a real ISP announces one aggregate
+# rather than a separate route per customer sub-block. via_asn is the PoP's
+# own direct peering session (peering.txt) the route was learned through;
+# aspath is that session's distance to the originating ASN (1 = the
+# originating ASN peers here directly, 2 = reached via an adjacent ASN).
+#
+# Simplified: one best (lowest-aspath) route per aggregate per PoP. Ties
+# (e.g. AS104 reachable via both AS100 and AS9 at sea, both aspath 2) are
+# broken in favor of the more specific/regional session over the AS9
+# catch-all. Real routers would keep both as ECMP/backup paths - deferred.
+#
+# To find which PoP(s) can actually deliver to a given user prefix (e.g.
+# 192.0.2.0/28), longest-prefix-match this table: 192.0.2.0/28 is covered by
+# the 192.0.2.0/26 aggregate at every PoP, but only sea/lga carry it at
+# aspath 1 (learned directly from AS100) - lhr/sin only have it via AS9 at
+# aspath 2. A user prefix is never itself a row here unless its ASN's whole
+# aggregate happens to be that exact size.
+sea,192.0.2.0/26,AS100,1
+sea,192.0.2.64/28,AS100,1
+sea,192.0.2.80/28,AS100,2
+sea,192.0.2.96/27,AS100,2
+sea,192.0.2.128/27,AS100,2
+sea,198.51.100.0/26,AS9,2
+sea,198.51.100.64/28,AS9,2
+sea,192.0.2.160/27,AS100,2
+sea,192.0.2.192/27,AS100,2
+sea,192.0.2.224/28,AS100,2
+sea,203.0.113.0/26,AS9,2
+sea,203.0.113.64/28,AS9,2
+sea,203.0.113.80/28,AS9,2
+sea,203.0.113.96/27,AS9,2
+sea,203.0.113.128/27,AS9,2
+lga,192.0.2.0/26,AS100,1
+lga,192.0.2.64/28,AS100,1
+lga,192.0.2.80/28,AS101,1
+lga,192.0.2.96/27,AS101,1
+lga,192.0.2.128/27,AS101,1
+lga,198.51.100.0/26,AS9,2
+lga,198.51.100.64/28,AS9,2
+lga,192.0.2.160/27,AS100,2
+lga,192.0.2.192/27,AS100,2
+lga,192.0.2.224/28,AS100,2
+lga,203.0.113.0/26,AS9,2
+lga,203.0.113.64/28,AS9,2
+lga,203.0.113.80/28,AS9,2
+lga,203.0.113.96/27,AS9,2
+lga,203.0.113.128/27,AS9,2
+lhr,192.0.2.0/26,AS9,2
+lhr,192.0.2.64/28,AS9,2
+lhr,192.0.2.80/28,AS9,2
+lhr,192.0.2.96/27,AS9,2
+lhr,192.0.2.128/27,AS9,2
+lhr,198.51.100.0/26,AS102,1
+lhr,198.51.100.64/28,AS102,1
+lhr,192.0.2.160/27,AS9,2
+lhr,192.0.2.192/27,AS9,2
+lhr,192.0.2.224/28,AS9,2
+lhr,203.0.113.0/26,AS9,2
+lhr,203.0.113.64/28,AS9,2
+lhr,203.0.113.80/28,AS9,2
+lhr,203.0.113.96/27,AS9,2
+lhr,203.0.113.128/27,AS9,2
+sin,192.0.2.0/26,AS9,2
+sin,192.0.2.64/28,AS9,2
+sin,192.0.2.80/28,AS9,2
+sin,192.0.2.96/27,AS9,2
+sin,192.0.2.128/27,AS9,2
+sin,198.51.100.0/26,AS9,2
+sin,198.51.100.64/28,AS9,2
+sin,192.0.2.160/27,AS9,2
+sin,192.0.2.192/27,AS9,2
+sin,192.0.2.224/28,AS9,2
+sin,203.0.113.0/26,AS103,2
+sin,203.0.113.64/28,AS103,2
+sin,203.0.113.80/28,AS9,2
+sin,203.0.113.96/27,AS9,2
+sin,203.0.113.128/27,AS9,2

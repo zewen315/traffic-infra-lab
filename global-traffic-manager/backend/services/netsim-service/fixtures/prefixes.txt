@@ -1,34 +1,50 @@
-# prefix_cidr,region_hint
-# Carved from RFC 5737 documentation ranges (192.0.2.0/24, 198.51.100.0/24,
-# 203.0.113.0/24) so these are guaranteed non-routable on the real internet -
-# safe to use in local dig/ECS demos without risk of hitting anything real.
-# Weighted toward us-east (8 prefixes) since us-east is the only region with
-# two PoPs, giving the capacity-fallback demo somewhere to actually kick in.
-192.0.2.0/28,us-east
-192.0.2.16/28,us-east
-192.0.2.32/28,us-east
-192.0.2.48/28,us-east
-192.0.2.64/28,us-east
-192.0.2.80/28,us-east
-192.0.2.96/28,us-east
-192.0.2.112/28,us-east
-192.0.2.128/28,us-west
-192.0.2.144/28,us-west
-192.0.2.160/28,us-west
-192.0.2.176/28,us-west
-192.0.2.192/28,us-west
-198.51.100.0/28,eu-west
-198.51.100.16/28,eu-west
-198.51.100.32/28,eu-west
-198.51.100.48/28,eu-west
-198.51.100.64/28,eu-west
-198.51.100.80/28,eu-west
-198.51.100.96/28,ap-south
-198.51.100.112/28,ap-south
-198.51.100.128/28,ap-south
-198.51.100.144/28,ap-south
-198.51.100.160/28,ap-south
-203.0.113.0/28,sa-east
-203.0.113.16/28,sa-east
-203.0.113.32/28,sa-east
-203.0.113.48/28,sa-east
+# prefix_cidr,asn
+# Each prefix is originated by an ASN (asns.txt) - reachability comes from
+# walking the peering/peer-link/transit graph (peering.txt, as_links.txt,
+# transit.txt), not a flat region lookup.
+#
+# Blocks are grouped by region, mirroring real RIR allocation (ARIN/RIPE/
+# APNIC space) rather than being interchangeable: 192.0.2.0/24 for the
+# US-side ASNs (sea/lga), 198.51.100.0/24 for the EU ASN (lhr), 203.0.113.0/24
+# for the APAC ASNs (sin). Carved from RFC 5737 documentation ranges -
+# non-routable, safe for local dig/ECS demos. Five prefixes per ASN.
+#
+# AS103 has no prefixes - it's pure transit/peering infrastructure (see
+# transit.txt), not an eyeball network with users of its own. AS9 likewise
+# has none, for the same reason.
+#
+# US (sea/lga) - AS100, AS101, AS104: 15 of 16 /28s used, one left free.
+192.0.2.0/28,AS100
+192.0.2.16/28,AS100
+192.0.2.32/28,AS100
+192.0.2.48/28,AS100
+192.0.2.64/28,AS100
+192.0.2.80/28,AS101
+192.0.2.96/28,AS101
+192.0.2.112/28,AS101
+192.0.2.128/28,AS101
+192.0.2.144/28,AS101
+192.0.2.160/28,AS104
+192.0.2.176/28,AS104
+192.0.2.192/28,AS104
+192.0.2.208/28,AS104
+192.0.2.224/28,AS104
+#
+# EU (lhr) - AS102: 5 of 16 /28s used, rest reserved for a future EU ASN.
+198.51.100.0/28,AS102
+198.51.100.16/28,AS102
+198.51.100.32/28,AS102
+198.51.100.48/28,AS102
+198.51.100.64/28,AS102
+#
+# APAC (sin) - AS105, AS106: AS103 deliberately excluded.
+203.0.113.0/28,AS105
+203.0.113.16/28,AS105
+203.0.113.32/28,AS105
+203.0.113.48/28,AS105
+203.0.113.64/28,AS105
+203.0.113.80/28,AS106
+203.0.113.96/28,AS106
+203.0.113.112/28,AS106
+203.0.113.128/28,AS106
+203.0.113.144/28,AS106

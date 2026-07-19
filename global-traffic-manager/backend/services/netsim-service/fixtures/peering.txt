@@ -1,0 +1,27 @@
+# asn,pop_id,max_bps
+# Direct BGP peering sessions between an ASN and our network at a given PoP.
+# An ASN listed here has aspath length 1 to that PoP. max_bps is that
+# specific peering session's own port bandwidth - a physical capacity limit
+# on the link itself, distinct from a PoP's serving capacity (pops.txt) and
+# measured in bits/sec (the real constraint on a port) rather than requests/
+# sec. When a session saturates, traffic behind that ASN has to find another
+# path through the graph (as_links.txt) rather than crossing here.
+# AS100 is multi-homed - it peers with us at both sea and lga, each its own
+# independently-sized session.
+#
+# AS101's session here is deliberately narrow (1 Gbps) relative to AS100's
+# (10 Gbps) - easy to saturate on purpose for the "peering overload ->
+# overflow to transit via AS100" demo.
+AS100,sea,10000000000
+AS100,lga,10000000000
+AS101,lga,1000000000
+AS102,lhr,5000000000
+AS103,sin,5000000000
+#
+# AS9 is the catch-all backbone (see asns.txt) - peers at all 4 PoPs with
+# large sessions, so it's rarely the bottleneck itself; it exists to absorb
+# overflow when someone else's narrower session saturates or fails.
+AS9,sea,20000000000
+AS9,lga,20000000000
+AS9,lhr,20000000000
+AS9,sin,20000000000
