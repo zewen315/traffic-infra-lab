@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package probeaggregator;
+
+message Empty {}
+
+message PrefixRequest {
+  string prefix_cidr = 1;
+}
+
+message LatencyEntry {
+  string prefix_cidr = 1;
+  string pop_id = 2;
+  double latency_ms = 3;
+}
+message LatencyList {
+  repeated LatencyEntry entries = 1;
+}
+
+service ProbeAggregatorService {
+  rpc GetLatencyMatrix(Empty) returns (LatencyList);
+  rpc GetLatencyForPrefix(PrefixRequest) returns (LatencyList);
+}

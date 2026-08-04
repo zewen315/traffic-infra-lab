@@ -1,0 +1,27 @@
+services:
+  netsim-service:
+    build: ./services/netsim-service
+    ports:
+      - "8000:8000"
+      - "50051:50051"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  probe-aggregator:
+    build: ./services/probe-aggregator
+    environment:
+      NETSIM_GRPC_TARGET: netsim-service:50051
+    ports:
+      - "8001:8000"
+      - "50052:50051"
+    depends_on:
+      netsim-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
